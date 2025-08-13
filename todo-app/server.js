@@ -3,6 +3,7 @@ const sqlite3 = require('sqlite3').verbose();
 const { open } = require('sqlite');
 const cors = require('cors');
 const { nanoid } = require('nanoid');
+const path = require('path');
 
 const app = express();
 app.use(cors());
@@ -14,7 +15,7 @@ let db;
 
 (async () => {
     db = await open({
-        filename: './database.db',
+        filename: path.resolve(__dirname, 'database.db'),
         driver: sqlite3.Database
     });
 
