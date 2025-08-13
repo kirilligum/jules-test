@@ -1,9 +1,17 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import './App.css';
+
+const API_URL = 'http://localhost:3001/api/todos';
 
 function App() {
   const [todos, setTodos] = useState([]);
   const [inputValue, setInputValue] = useState('');
+
+  useEffect(() => {
+    fetch(API_URL)
+      .then((res) => res.json())
+      .then((data) => setTodos(data));
+  }, []);
 
   const handleInputChange = (e) => {
     setInputValue(e.target.value);
@@ -12,20 +20,44 @@ function App() {
   const handleAddTodo = (e) => {
     e.preventDefault();
     if (inputValue.trim()) {
-      setTodos([...todos, { text: inputValue, completed: false }]);
-      setInputValue('');
+      fetch(API_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ text: inputValue }),
+      })
+        .then((res) => res.json())
+        .then((newTodo) => {
+          setTodos([...todos, newTodo]);
+          setInputValue('');
+        });
     }
   };
 
-  const handleToggleTodo = (index) => {
-    const newTodos = [...todos];
-    newTodos[index].completed = !newTodos[index].completed;
-    setTodos(newTodos);
+  const handleToggleTodo = (id) => {
+    const todo = todos.find((t) => t.id === id);
+    fetch(`${API_URL}/${id}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ completed: !todo.completed }),
+    })
+      .then((res) => res.json())
+      .then((updatedTodo) => {
+        setTodos(
+          todos.map((t) => (t.id === id ? updatedTodo : t))
+        );
+      });
   };
 
-  const handleDeleteTodo = (index) => {
-    const newTodos = todos.filter((_, i) => i !== index);
-    setTodos(newTodos);
+  const handleDeleteTodo = (id) => {
+    fetch(`${API_URL}/${id}`, {
+      method: 'DELETE',
+    }).then(() => {
+      setTodos(todos.filter((t) => t.id !== id));
+    });
   };
 
   return (
@@ -42,15 +74,15 @@ function App() {
           <button type="submit">Add</button>
         </form>
         <ul>
-          {todos.map((todo, index) => (
+          {todos.map((todo) => (
             <li
-              key={index}
+              key={todo.id}
               style={{
                 textDecoration: todo.completed ? 'line-through' : 'none',
               }}
             >
-              <span onClick={() => handleToggleTodo(index)}>{todo.text}</span>
-              <button onClick={() => handleDeleteTodo(index)}>Delete</button>
+              <span onClick={() => handleToggleTodo(todo.id)}>{todo.text}</span>
+              <button onClick={() => handleDeleteTodo(todo.id)}>Delete</button>
             </li>
           ))}
         </ul>
